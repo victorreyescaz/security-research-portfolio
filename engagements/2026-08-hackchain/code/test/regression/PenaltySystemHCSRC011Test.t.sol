@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 pragma solidity 0.8.24;
 
-import { Test } from "forge-std/Test.sol";
+import { Test, Vm } from "forge-std/Test.sol";
 import { PenaltySystem } from "../../src/PenaltySystem.sol";
 import { HackToken } from "../../src/HackTokenERC20.sol";
 import { RoleRegistry } from "../../src/RoleRegistry.sol";
@@ -131,5 +131,67 @@ contract PenaltySystemHCSRC011Test is Test {
         penalties.applyMassSalePenalty(ZERO_CASE, USER, 0, 0, 0);
 
         assertFalse(registry.isBlocked(USER), "non-blocking penalties never block");
+    }
+
+    /// @dev Caso mixto: resolver el caso sin deuda no levanta el bloqueo
+    /// mientras quede deuda de otro caso. Se levanta al pagarla.
+    function test_HCSRC011_ClearManualBlockKeepsTheProfileBlockedWhileDebtRemains() public {
+        penalties.applyEducatorInactivityPenalty(ZERO_CASE, USER, 0);
+        penalties.applyRecruiterInactivityPenalty(DEBT_CASE, USER, 1_000 ether);
+
+        penalties.clearManualBlock(USER);
+
+        assertFalse(penalties.manualUnblockRequired(USER), "the zero-debt case is resolved");
+        assertTrue(registry.isBlocked(USER), "the pending debt keeps the profile blocked");
+
+        vm.prank(USER);
+        penalties.settlePenalty(DEBT_CASE);
+
+        assertFalse(registry.isBlocked(USER), "paying the debt lifts the block");
+    }
+
+    function test_HCSRC011_ClearManualBlockUnblocksWhenThereIsNoDebt() public {
+        penalties.applyEducatorInactivityPenalty(ZERO_CASE, USER, 0);
+
+        vm.expectEmit(true, false, false, false);
+        emit PenaltySystem.ManualBlockCleared(USER);
+        penalties.clearManualBlock(USER);
+
+        assertFalse(registry.isBlocked(USER), "no debt left, the block is lifted");
+    }
+
+    function test_HCSRC011_ClearManualBlockRevertsWithoutAManualBlock() public {
+        penalties.applyRecruiterInactivityPenalty(DEBT_CASE, USER, 1_000 ether);
+
+        vm.expectRevert(PenaltySystem.NoManualBlock.selector);
+        penalties.clearManualBlock(USER);
+    }
+
+    /// @dev Un bloqueo sin deuda se anuncia con su propio evento, para que la
+    /// monitorizacion off-chain lo distinga de un error al cargar la evidencia.
+    function test_HCSRC011_BlockWithoutDebtEmitsItsOwnEvent() public {
+        vm.expectEmit(true, true, false, false);
+        emit PenaltySystem.BlockedWithoutDebt(USER, ZERO_CASE);
+        penalties.applyEducatorInactivityPenalty(ZERO_CASE, USER, 0);
+    }
+
+    /// @dev Un caso con deuda no emite BlockedWithoutDebt.
+    function test_HCSRC011_BlockWithDebtDoesNotEmitTheZeroDebtEvent() public {
+        vm.recordLogs();
+        penalties.applyEducatorInactivityPenalty(DEBT_CASE, USER, 1_000 ether);
+
+        bytes32 topic = PenaltySystem.BlockedWithoutDebt.selector;
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        for (uint256 i = 0; i < logs.length; i++) {
+            assertTrue(logs[i].topics[0] != topic, "a case with debt must not emit BlockedWithoutDebt");
+        }
+    }
+
+    function test_HCSRC011_OnlyTheEnforcerCanClearAManualBlock() public {
+        penalties.applyEducatorInactivityPenalty(ZERO_CASE, USER, 0);
+
+        vm.prank(USER);
+        vm.expectRevert();
+        penalties.clearManualBlock(USER);
     }
 }

@@ -98,6 +98,7 @@ there is nothing to settle. Instead it marks the profile:
 // pendiente y el bloqueo pasa a depender del enforcer.
 if (amount_ == 0) {
     manualUnblockRequired[user_] = true;
+    emit BlockedWithoutDebt(user_, caseId_);
 } else {
     penaltyDebt[user_] += amount_;
     pendingPenalties[caseId_] = PendingPenalty({ ... });
@@ -112,13 +113,31 @@ debt reached zero, and a zero-amount case starts at zero debt, so the very
 next settlement of any unrelated case would have cleared it.
 
 `manualUnblockRequired` closes that. While it is set, settling debt does not
-lift the block, and only the enforcer's `unblockProfile()` can, which also
-clears the flag.
+lift the block. Only the enforcer can resolve it.
 
 That is the whole shape of the fix: a sanction with nothing to pay cannot be
 discharged by paying, so it is discharged by the party that imposed it.
 
-**Fixed in**: `a3e6233`.
+### What the client's review added
+
+As first written, the enforcer resolved a zero-debt block with
+`unblockProfile()`, the existing override for forgiving debt. That was right
+for a user with only the zero-debt case, and wrong for one who also had a case
+with debt: resolving the first lifted the block entirely, and the user kept
+operating with the debt unpaid. Before this fix that override was only used to
+forgive on purpose, and the fix had made it the routine path.
+
+The two intentions are now separate functions. `clearManualBlock()` resolves
+the zero-debt case: it clears the flag, and lifts the block only if no debt is
+left, so a user with a pending debt stays blocked until they pay it.
+`unblockProfile()` stays as the explicit override for forgiving.
+
+The review also pointed out that a zero evidence balance entered by mistake
+used to revert, and now blocks silently. A zero-debt block emits
+`BlockedWithoutDebt(user, caseId)`, so off-chain monitoring can tell it apart
+from a failed evidence load.
+
+**Fixed in**: `a3e6233`, `68a846b`, `65b0c84`.
 
 ## Verification
 
@@ -136,13 +155,20 @@ failure reason is the generic one rather than a named error, because the
 remediation did not replace the revert with a different revert. It removed it,
 and the call now succeeds and blocks.
 
-### 8 regression tests, plus the fuzz run
+### 14 regression tests, plus the fuzz run
 
 `PenaltySystemHCSRC011Test.t.sol` covers the three blocking penalties with
 zero evidence, dust evidence recording a block without debt, that a
 zero-amount case cannot be settled, that settling another case does not lift
 the manual block, that the enforcer's unblock clears the flag, and that the
 non-blocking penalties still reject a zero amount.
+
+The review added the mixed case it was written for: a zero-debt case and a
+case with debt, `clearManualBlock()`, the profile still blocked, the debt
+paid, the profile unblocked. Alongside it, `clearManualBlock()` unblocks when
+there is no debt, reverts when there is no manual block and is restricted to
+the enforcer, and `BlockedWithoutDebt` is emitted for a zero-debt block and
+not for one with debt.
 
 `PenaltySystemFuzzTest.t.sol` carries the property across the full input
 range. `testFuzz_HCSRC011_BlockingPenaltiesBlockBelowRoundingThreshold` is the
@@ -157,10 +183,11 @@ which is why this survived that remediation.
 
 ## Residual risk
 
-A zero-amount block can only be lifted by the enforcer. If the enforcer key is
-lost or rotated, those blocks outlive the party that can clear them. That case
-is what HC-SRC-012 addresses on the registry side, with an admin path for an
-orphaned source.
+A zero-amount block can only be lifted by an enforcer. The block belongs to
+the `PenaltySystem` contract rather than to the enforcer's key, so a lost or
+rotated key is handled by granting `ENFORCER_ROLE` to a new one. Retiring the
+contract itself is the case HC-SRC-012 covers on the registry side, with an
+admin path for a source that has lost its role.
 
 The evidence figure is still supplied by the enforcer. The contract can no
 longer be defeated by the offender holding nothing, but it can be fed a wrong

@@ -14,7 +14,7 @@ forge test
 ## Expected result
 
 ```text
-185 tests passed, 6 failed, 0 skipped (191 total tests)
+207 tests passed, 6 failed, 0 skipped (213 total tests)
 ```
 
 **The six failures are the point.** They are original proofs of concept for
@@ -27,7 +27,7 @@ To run only the tests that assert the security properties hold:
 
 ```bash
 forge test --no-match-path 'test/exploits/*'
-# 183 tests passed, 0 failed
+# 205 tests passed, 0 failed
 ```
 
 ## Layout
@@ -36,6 +36,7 @@ forge test --no-match-path 'test/exploits/*'
 src/                  the 14 audited contracts
 test/exploits/        one proof of concept per published finding
 test/regression/      the tests pinning each fix, plus the project's own suite
+test/invariant/       stateful invariant runs for HC-SRC-001 and HC-SRC-012
 lib/                  vendored dependencies
 ```
 
@@ -65,22 +66,33 @@ here, and the reason is in the [engagement page](../README.md).
 
 ### `test/regression/`
 
-The batteries written for each closed finding, 9 tests for HC-SRC-001, 31 for
-HC-SRC-002, 3 for HC-SRC-003, 30 for HC-SRC-004, 3 for HC-SRC-007, 8 for
-HC-SRC-011 and 13 for HC-SRC-012, alongside the project's own pre-existing
+The batteries written for each closed finding, 18 tests for HC-SRC-001, 31 for
+HC-SRC-002, 3 for HC-SRC-003, 30 for HC-SRC-004, 3 for HC-SRC-007, 14 for
+HC-SRC-011 and 15 for HC-SRC-012, alongside the project's own pre-existing
 suite covering remediations that predate this review.
 
 Two of them are fuzz runs rather than unit tests, on the properties where a
 fixed value states too little: claim order independence in HC-SRC-001, and the
 evidence balance across its whole range in HC-SRC-011.
 
+### `test/invariant/`
+
+Two handler-driven invariant suites, for the two fixes whose correctness is a
+property of sequences rather than of single calls. `MembershipSystemInvariantTest`
+checks that the per-cycle accounting of HC-SRC-001 always adds up to what the
+contract owes educators and that its balance covers it.
+`RoleRegistryInvariantTest` checks that the per-source block count of
+HC-SRC-012 always matches the sources actually holding a block. Both were
+mutation-checked: breaking the code they guard makes them fail.
+
 ## Provenance
 
 Snapshot of the client repository `hackchain-token-contracts`, which is public
 at [Noahlp125/hackchain-token-contracts](https://github.com/Noahlp125/hackchain-token-contracts).
-`src/` is byte-identical to it. The only edits are to the relative imports of
-the tests, which moved into `test/exploits/` and `test/regression/`
-subdirectories that do not exist upstream.
+`src/` is the client's code with the remediation of every finding published
+here applied. The only edits to the tests are their relative
+imports, since they moved into `test/exploits/`, `test/regression/` and
+`test/invariant/` subdirectories that do not exist upstream.
 
 **Language note.** The contracts and the tests are documented in Spanish, the
 working language of the client's development team. That is the original code

@@ -102,10 +102,17 @@ that would have left the debt unbacked the moment the other source lifted
 theirs.
 
 **`adminUnblock()` was added** for a source that can no longer clear its own
-block, a lost or rotated key. Without it, per-source ownership turns an
-orphaned block into a permanent one.
+block, a lost or rotated key or a retired contract. Without it, per-source
+ownership turns an orphaned block into a permanent one.
 
-**Fixed in**: `35779d5`.
+The client's review of the fix tightened that last point. As first written,
+`adminUnblock()` could lift the block of a source that was still active, so
+the admin could remove `PenaltySystem`'s block while a debt was pending, and
+nothing would put it back. It now reverts with `SourceStillActive()` unless the
+source has lost `REGISTRAR_ROLE`. The emergency path is to revoke the role and
+then lift the block, and an active source manages its own blocks.
+
+**Fixed in**: `35779d5`, `867817d`.
 
 ## Verification
 
@@ -120,22 +127,30 @@ The proof of concept was left unmodified, still asserting that the manual
 block is gone after settlement. It now fails on that assertion, which is the
 record that the behaviour existed.
 
-### 13 regression tests across two files
+### 15 regression tests across two files, and an invariant
 
 `RoleRegistryHCSRC012Test.t.sol` pins the registry: the profile stays blocked
 until every source lifts, a registrar cannot lift another source's block,
 `isBlockedBy()` reports each source separately, the admin can lift an orphaned
-one, `adminUnblock()` reverts when the source holds no block, only the admin
-can use it, and the events carry the source.
+one once its role is revoked and cannot while it is active, `adminUnblock()`
+reverts when the source holds no block, only the admin can use it, and the
+events carry the source.
 
 `PenaltySystemHCSRC012Test.t.sol` pins the consumer: a manual block survives
 settlement, the penalty system's own block is still lifted on settlement, it
 adds its block over a manual one, `unblockProfile()` lifts only its own and
-reverts without it, and the HC-SRC-011 manual flag does not outlive the block
-it describes.
+reverts without it, the admin cannot lift its block while a debt is pending,
+and the HC-SRC-011 manual flag does not outlive the block it describes.
 
 That last one is the seam between the two findings, and it is the test most
 likely to catch a future regression in either.
+
+`RoleRegistryInvariantTest.t.sol` states the accounting as a property rather
+than as cases. Over random sequences of blocks, unblocks and emergency lifts by
+three sources on three accounts, `blockCount` always equals the number of
+sources holding a block, and `isBlocked()` is exactly `blockCount > 0`.
+Breaking the decrement in `_unblock()` on purpose makes it fail on the first
+run.
 
 ## Residual risk
 
@@ -143,7 +158,11 @@ likely to catch a future regression in either.
 are a small fixed set, but nothing in the contract caps them, and a profile
 blocked by many sources needs each one to act.
 
-`adminUnblock()` gives the admin the ability to clear any source's block. That
-is the point, and it is also a privilege worth watching: the admin can
-unilaterally undo an enforcement decision it did not make. It is gated by the
-admin role and emits with the source, so it is visible on-chain.
+`adminUnblock()` still lets the admin clear a block it did not set, but only
+after revoking that source's `REGISTRAR_ROLE`, which takes the source offline
+for every account at once. That is deliberate, since it is what keeps a
+retired source from leaving permanent blocks, and both steps emit on-chain.
+
+Redeploying `PenaltySystem` at a new address leaves the old contract's blocks
+behind. The procedure is the emergency path above: revoke the old contract's
+role, then lift its blocks.

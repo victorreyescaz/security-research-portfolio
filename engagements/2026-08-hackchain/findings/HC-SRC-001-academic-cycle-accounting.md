@@ -111,7 +111,22 @@ pool forward to the next cycle instead of stranding it.
 `UNCLAIMED_ROLLOVER_WINDOW`, fixed at 90 days, what is left can be moved to
 the open cycle. Before the window, or against an open cycle, the call reverts.
 
-**Fixed in**: `e57753e`.
+### What the client's review added
+
+**What is owed is now recorded on-chain.** With the global pool gone, nothing
+said how much the contract owed educators in total. `totalReserved` rises with
+every fee share destined for educators and falls with every claim, and moving a
+share between cycles leaves it unchanged, because the money still belongs to
+educators.
+
+**The educator's side of the interface.** `claimable(cycleId, educator)`
+returns exactly what a claim would pay at that moment, and zero whenever the
+claim would revert, including a blocked educator or one without the role, so a
+frontend does not have to replicate the rules. `claimEducatorRewardsBatch()`
+claims up to 50 closed cycles in one transaction, and reverts as a whole if any
+of them is not claimable.
+
+**Fixed in**: `e57753e`, `8b3a5c3`, `c6a3162`.
 
 ## Verification
 
@@ -132,7 +147,7 @@ it: of the seven findings published here, five are evidenced by an exploit
 that still fails today, and two by an exploit that had to change shape. They
 are not verified by the same strength of evidence.
 
-### 9 regression tests, one of them a fuzz run
+### 18 regression tests, one of them a fuzz run, and three invariants
 
 `MembershipSystemHCSRC001Test.t.sol` covers what the original report asked
 for and what the new model added: advancing starts with zero live views,
@@ -142,10 +157,25 @@ cannot be claimed twice, a cycle without views rolls its pool forward, an
 unclaimed share rolls over after the window, and neither an early rollover nor
 one against an open cycle is accepted.
 
+The review's additions have their own: `totalReserved` follows fees and claims
+and is unchanged by rollovers, `claimable()` matches what the claim pays and is
+zero in every case where the claim would revert, and the batch claim pays
+several cycles at once, reverts as a whole if one fails, and rejects repeated
+cycles, empty and oversized lists, and a blocked educator.
+
 `testFuzz_HCSRC001_ClaimsAreProportionalAndOrderIndependent` is the one that
 carries the finding itself. Order independence is a property over every
 permutation of claims, and a unit test can only state it for the orders its
 author thought of.
+
+`MembershipSystemInvariantTest.t.sol` takes that further. A handler drives
+subscriptions, views, cycle closes, claims, rollovers and the passage of time
+in random order, and after every sequence three properties must hold: the
+contract's balance covers `totalReserved`, the outstanding amounts of every
+cycle add up to exactly `totalReserved`, and `totalReserved` equals the fees
+collected minus the claims paid. Breaking the claim's decrement, or a
+rollover's credit to the open cycle, makes them fail, which is the check that
+the handler actually reaches those paths.
 
 ## Residual risk
 
@@ -156,4 +186,6 @@ early, but it also means changing it needs a redeployment.
 Rolling an unclaimed share forward is a decision about somebody else's money.
 It is gated and time-boxed, and an educator who claims within the window is
 unaffected, but it remains a path by which a share earned in one cycle is paid
-to the educators of another.
+to the educators of another. That includes an educator blocked under
+HC-SRC-002 for longer than the window, who cannot claim while blocked and loses
+the share earned before the sanction.

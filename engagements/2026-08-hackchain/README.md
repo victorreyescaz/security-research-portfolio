@@ -65,7 +65,7 @@ The audited contracts, the proofs of concept and the regression tests are under
 [`code/`](code/). Clone the repository and `forge test` runs them.
 
 ```text
-185 tests passed, 6 failed, 0 skipped (191 total tests)
+207 tests passed, 6 failed, 0 skipped (213 total tests)
 ```
 
 The six failures are proofs of concept for closed findings, kept unmodified.
