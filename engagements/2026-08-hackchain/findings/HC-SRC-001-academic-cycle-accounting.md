@@ -188,4 +188,5 @@ It is gated and time-boxed, and an educator who claims within the window is
 unaffected, but it remains a path by which a share earned in one cycle is paid
 to the educators of another. That includes an educator blocked under
 HC-SRC-002 for longer than the window, who cannot claim while blocked and loses
-the share earned before the sanction.
+the share earned before the sanction. The client confirmed that this is the
+intended policy and kept the window at 90 days.

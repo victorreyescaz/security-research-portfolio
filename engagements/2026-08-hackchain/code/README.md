@@ -89,8 +89,9 @@ mutation-checked: breaking the code they guard makes them fail.
 
 Snapshot of the client repository `hackchain-token-contracts`, which is public
 at [Noahlp125/hackchain-token-contracts](https://github.com/Noahlp125/hackchain-token-contracts).
-`src/` is the client's code with the remediation of every finding published
-here applied. The only edits to the tests are their relative
+`src/` is identical to its `main` branch at commit `f3ca618`, line endings
+aside, which includes the remediation of every finding published here. The
+only edits to the tests are their relative
 imports, since they moved into `test/exploits/`, `test/regression/` and
 `test/invariant/` subdirectories that do not exist upstream.
 
