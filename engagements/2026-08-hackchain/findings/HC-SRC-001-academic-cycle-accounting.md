@@ -142,9 +142,10 @@ the old view is frozen in cycle 0, the open cycle starts at zero views, and
 the two do not mix. The original form and its passing transcript are recorded
 in the test file itself, so what it used to prove is not lost.
 
-This is the same situation as HC-SRC-003, and it is worth being explicit about
-it: of the seven findings published here, five are evidenced by an exploit
-that still fails today, and two by an exploit that had to change shape. They
+This is the same situation as HC-SRC-003 and HC-SRC-005, and it is worth being
+explicit about it: of the eight findings published here, five are evidenced by
+an exploit that still fails today, and three by an exploit that had to change
+shape. They
 are not verified by the same strength of evidence.
 
 ### 18 regression tests, one of them a fuzz run, and three invariants

@@ -72,8 +72,9 @@ jobs:
       # produced. If a refactor removes a guard, the exploit passes again and
       # this job goes red.
       #
-      # HC-SRC-001 and HC-SRC-003 are not listed. Their remediations changed
-      # the interface the exploit called, so both were adapted and now pass.
+      # HC-SRC-001, HC-SRC-003 and HC-SRC-005 are not listed. Their remediations
+      # changed the interface the exploit called, so all three were adapted and
+      # now pass.
       - name: Assert each closed exploit still fails for the right reason
         run: |
           set +e
