@@ -13,8 +13,34 @@ is described here, there is a test that shows it.
 
 | Engagement | Type | Scope | Findings | Severity | Status |
 |---|---|---|---|---|---|
-| [HackChain](engagements/2026-08-hackchain/) | Security review, my own findings | 14 contracts, ~4,200 LoC Solidity | 12, found by me | 4 High · 6 Medium · 2 Low | 8 published · 4 under remediation |
-| [HackToken](engagements/2026-09-hacktoken-remediation/) | Remediation of a third-party audit | 1 contract, 130 LoC Solidity | 10, found by Itish Audit Company | 2 High · 3 Low · 3 Informational · 2 Gas | 10 verified · re-review pending |
+| [HackChain](engagements/2026-08-hackchain/) | Security review, my own findings | 14 contracts, ~4,200 LoC Solidity | 12, found by me | 🟠 4 High · 🟡 6 Medium · 🟢 2 Low | 8 published · 4 under remediation |
+| [HackToken](engagements/2026-09-hacktoken-remediation/) | Remediation of a third-party audit | 1 contract, 130 LoC Solidity | 10, found by Itish Audit Company | 🟠 2 High · 🟢 3 Low · 🔵 3 Informational · 2 Gas | 10 verified · re-review pending |
+
+## Independent Security Research
+
+### Findings summary
+
+| 🔴 Critical | 🟠 High | 🟡 Medium | 🟢 Low | 🔵 Informational / Insights | **Total** |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0 | 1 | 1 | 0 | **3** |
+
+### Track record
+
+| Severity | Audit Competitions |
+|---|---:|
+| 🔴 Critical | 1 |
+| 🟠 High | 0 |
+| 🟡 Medium | 1 |
+| 🟢 Low | 1 |
+| 🔵 Informational / Insights | 0 |
+
+### Validated findings
+
+| Type | Protocol category | Ecosystem | Language | Severity |
+|---|---|---|---|---|
+| Audit Competition | Derivatives / Perpetuals | EVM | ![Solidity](https://img.shields.io/badge/Solidity-363636?style=flat&logo=solidity&logoColor=white) | 🔴 Critical |
+| Audit Competition | Derivatives / Perpetuals | EVM | ![Solidity](https://img.shields.io/badge/Solidity-363636?style=flat&logo=solidity&logoColor=white) | 🟡 Medium |
+| Audit Competition | Derivatives / Perpetuals | EVM | ![Solidity](https://img.shields.io/badge/Solidity-363636?style=flat&logo=solidity&logoColor=white) | 🟢 Low |
 
 ## How I work
 
